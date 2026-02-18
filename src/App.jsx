@@ -1,20 +1,27 @@
 import './App.css';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useReducer } from 'react';
 import TodoList from './features/TodoList/TodoList';
 import TodoForm from './features/TodoForm';
 import TodosViewForm from './features/TodoViewForm';
 import styles from './App.module.css';
+import {
+  reducer as todosReducer,
+  actions as todoActions,
+  initialState as initialTodosState,
+} from './reducers/todos.reducer';
 
 const url = `https://api.airtable.com/v0/${import.meta.env.VITE_BASE_ID}/${import.meta.env.VITE_TABLE_NAME}`;
 
 function App() {
-  const [todoList, setTodoList] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
+  // const [todoList, setTodoList] = useState([]);
+  // const [isLoading, setIsLoading] = useState(false);
+  // const [isSaving, setIsSaving] = useState(false);
+  // const [errorMessage, setErrorMessage] = useState("");
   const [sortField, setSortField] = useState("createdTime");
   const [sortDirection, setSortDirection] = useState("desc");
   const [queryString, setQueryString] = useState("");
+  const [todoState, dispatch] = useReducer(todosReducer, initialTodosState);
+
   
   const token = `Bearer ${import.meta.env.VITE_PAT}`;
 
@@ -56,7 +63,8 @@ function App() {
   
   useEffect(() => {
     const fetchTodos = async () => {
-        setIsLoading(true);
+        dispatch({ type: todoActions.fetchTodos });
+        // setIsLoading(true);
 
         const options = {
           method: "GET", 
@@ -68,31 +76,38 @@ function App() {
         try {
           const resp = await fetch(encodeUrl(), options);
 
-
           if (!resp.ok){
             throw new Error(`Failed to fetch todos: ${resp.status} ${resp.statusText}`);
          }         
           const data = await resp.json();
          
-          const todosFromApi = data.records.map((record) => {
-            const todo = {
-              id: record.id,
-              ...record.fields,
-            };
+          // const todosFromApi = data.records.map((record) => {
+          //   const todo = {
+          //     id: record.id,
+          //     ...record.fields,
+          //   };
 
-            if(!todo.isCompleted){
-               todo.isCompleted = false;
-            }
-            return todo;
-          })
-          setTodoList([...todosFromApi]);
+          //   if(!todo.isCompleted){
+          //      todo.isCompleted = false;
+          //   }
+          //   return todo;
+          // })
+          // setTodoList([...todosFromApi]);
+          dispatch({
+            type: todoActions.loadTodos,
+            records: data.records,
+          });
         }
         catch(error){
-          setErrorMessage(error.message);
+          // setErrorMessage(error.message);
+          dispatch({
+            type: todoActions.setLoadError,
+            error,
+          });
         }
-        finally{
-          setIsLoading(false);
-        }
+        // finally{
+        //   setIsLoading(false);
+        // }
       };
 
       fetchTodos();
@@ -101,7 +116,11 @@ function App() {
 
 
   const updateTodo = async (editedTodo) => {
-    const originalTodo = todoList.find((todo) => todo.id === editedTodo.id);
+    dispatch({
+      type: todoActions.updateTodo,
+      editedTodo,
+    });
+  
     
     const payload = buildPayload(editedTodo, true);
 
@@ -112,7 +131,9 @@ function App() {
     };
 
     try {
-        setIsSaving(true);
+        // setIsSaving(true);
+        dispatch({ type: todoActions.startRequest });
+
         const resp = await fetch(encodeUrl(), options);
         
         if (!resp.ok) {
@@ -120,22 +141,29 @@ function App() {
         }
     }
     catch (error) {
-      console.log(error);
-      setErrorMessage(`${error.message}. Reverting todo...`);
+      // console.log(error);
+      // setErrorMessage(`${error.message}. Reverting todo...`);
 
-      const revertedTodos = todoList.map((todo) =>
-        todo.id === originalTodo.id ? originalTodo : todo
-      );
+      // const revertedTodos = todoList.map((todo) =>
+      //   todo.id === originalTodo.id ? originalTodo : todo
+      // );
 
-      setTodoList([...revertedTodos]);
+      // setTodoList([...revertedTodos]);
+      dispatch({
+        type: todoActions.revertTodo,
+        editedTodo,
+        error,
+      });
+
     } finally {
-      setIsSaving(false);
+      // setIsSaving(false);
+      dispatch({ type: todoActions.endRequest });
     }
   }
 
   const addTodo = async (newTodo) => {
 
-  const payload = buildPayload(newTodo);
+    const payload = buildPayload(newTodo);
 
     const options = {
       method: 'POST',
@@ -144,7 +172,9 @@ function App() {
     };
 
     try {
-      setIsSaving(true);
+      // setIsSaving(true);
+      dispatch({ type: todoActions.startRequest });
+
       const resp = await fetch(encodeUrl(), options);
 
       if (!resp.ok){
@@ -152,31 +182,47 @@ function App() {
       }
       const { records } = await resp.json();
 
-      const savedTodo = {
-        id: records[0].id,
-        ...records[0].fields,
-      }
+      // const savedTodo = {
+      //   id: records[0].id,
+      //   ...records[0].fields,
+      // }
 
-      if (!records[0].fields.isCompleted) {
-        savedTodo.isCompleted = false;
-      }
-      setTodoList([...todoList, savedTodo]);
+      // if (!records[0].fields.isCompleted) {
+      //   savedTodo.isCompleted = false;
+      // }
+      // setTodoList([...todoList, savedTodo]);
+
+        dispatch({
+          type: todoActions.addTodo,
+          record: records[0],
+        });
+  
      } catch(error){
       console.log(error);
-      setErrorMessage(error.message);
+      // setErrorMessage(error.message);
+      dispatch({
+        type: todoActions.setLoadError,
+        error,
+      });
      } finally{
-      setIsSaving(false);
+      // setIsSaving(false);
+      dispatch({ type: todoActions.endRequest });
      }
   };
 
   const completeTodo = async (id) => {
-    const originalTodo = todoList.find((todo) => todo.id === id);
 
-    const updateTodos = todoList.map((todo) =>
-     todo.id === id ? { ...todo, isCompleted: true } : todo
-    );
+    dispatch({
+        type: todoActions.completeTodo,
+        id,
+    });
+    const originalTodo = todoState.todoList.find((todo) => todo.id === id);
 
-    setTodoList(updateTodos);
+    // const updateTodos = todoList.map((todo) =>
+    //  todo.id === id ? { ...todo, isCompleted: true } : todo
+    // );
+
+    // setTodoList(updateTodos);
 
     const payload = buildPayload({ ...originalTodo, isCompleted: true }, true);
 
@@ -194,28 +240,33 @@ function App() {
       }
     } catch (error) {
       console.log(error);
-      setErrorMessage(`${error.message}. Reverting todo...`);
+      // setErrorMessage(`${error.message}. Reverting todo...`);
   
-      const revertedTodos = todoList.map((todo) =>
-        todo.id === originalTodo.id ? originalTodo : todo
-      );
+      // const revertedTodos = todoList.map((todo) =>
+      //   todo.id === originalTodo.id ? originalTodo : todo
+      // );
   
-      setTodoList(revertedTodos);
+      // setTodoList(revertedTodos);
+      dispatch({
+        type: todoActions.revertTodo,
+        editedTodo: originalTodo,
+        error,
+     });
     }
   }
 
   return (
         <div className={styles.app}>
             <h1>My Todos</h1>
-            <TodoForm onAddTodo={addTodo} isSaving={isSaving}/>
-            <TodoList todoList={todoList} isLoading={isLoading} onCompleteTodo={completeTodo} onUpdateTodo={updateTodo} />
+            <TodoForm onAddTodo={addTodo} isSaving={todoState.isSaving}/>
+            <TodoList todoList={todoState.todoList} isLoading={todoState.isLoading} onCompleteTodo={completeTodo} onUpdateTodo={updateTodo} />
             {/* <hr/> */}
             <TodosViewForm sortDirection={sortDirection} setSortDirection={setSortDirection} sortField={sortField} setSortField={setSortField} queryString={queryString} setQueryString={setQueryString}/>
-            {errorMessage ? (
+            {todoState.errorMessage ? (
               <div className={styles.error}>
                   <hr/>
-                  <p>{errorMessage}</p>
-                  <button onClick={() => setErrorMessage("")}>dismiss</button>
+                  <p>{todoState.errorMessage}</p>
+                  <button onClick={() => dispatch({ type: todoActions.clearError })}>dismiss</button>
               </div>
               ) : null}
         </div>
