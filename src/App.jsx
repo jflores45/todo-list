@@ -1,8 +1,13 @@
 import './App.css';
 import { useState, useEffect, useCallback, useReducer } from 'react';
-import TodoList from './features/TodoList/TodoList';
-import TodoForm from './features/TodoForm';
-import TodosViewForm from './features/TodoViewForm';
+import { Routes, Route } from "react-router-dom";
+import About from "./pages/About";
+import NotFound from "./pages/NotFound";
+// import TodoList from './features/TodoList/TodoList';
+// import TodoForm from './features/TodoForm';
+// import TodosViewForm from './features/TodoViewForm';
+import TodoPage from './pages/TodoPage';
+import Header from './shared/Header';
 import styles from './App.module.css';
 import {
   reducer as todosReducer,
@@ -21,7 +26,6 @@ function App() {
   const [sortDirection, setSortDirection] = useState("desc");
   const [queryString, setQueryString] = useState("");
   const [todoState, dispatch] = useReducer(todosReducer, initialTodosState);
-
   
   const token = `Bearer ${import.meta.env.VITE_PAT}`;
 
@@ -257,11 +261,37 @@ function App() {
 
   return (
         <div className={styles.app}>
-            <h1>My Todos</h1>
-            <TodoForm onAddTodo={addTodo} isSaving={todoState.isSaving}/>
+            <Header/>
+            {/* <h1>My Todos</h1> */}
+            {/* <TodoForm onAddTodo={addTodo} isSaving={todoState.isSaving}/>
             <TodoList todoList={todoState.todoList} isLoading={todoState.isLoading} onCompleteTodo={completeTodo} onUpdateTodo={updateTodo} />
-            {/* <hr/> */}
-            <TodosViewForm sortDirection={sortDirection} setSortDirection={setSortDirection} sortField={sortField} setSortField={setSortField} queryString={queryString} setQueryString={setQueryString}/>
+            <TodosViewForm sortDirection={sortDirection} setSortDirection={setSortDirection} sortField={sortField} setSortField={setSortField} queryString={queryString} setQueryString={setQueryString}/> */}
+            
+            <Routes>
+                <Route
+                  path="/"
+                  element={
+                    <TodoPage
+                      addTodo={addTodo}
+                      isSaving={todoState.isSaving}
+                      todoList={todoState.todoList}
+                      isLoading={todoState.isLoading}
+                      onCompleteTodo={completeTodo}
+                      onUpdateTodo={updateTodo}
+                      sortField={sortField}
+                      setSortField={setSortField}
+                      sortDirection={sortDirection}
+                      setSortDirection={setSortDirection}
+                      queryString={queryString}
+                      setQueryString={setQueryString}
+                    />
+                  }
+                />
+                <Route path="/about" element={<About />} />
+
+                <Route path="*" element={<NotFound />} />
+            </Routes>
+            
             {todoState.errorMessage ? (
               <div className={styles.error}>
                   <hr/>

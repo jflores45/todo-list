@@ -1,0 +1,26 @@
+/* Header.module.css */
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+  }
+  
+  .title {
+    text-align: center;
+    flex-grow: 1;
+  }
+  
+  .nav {
+    display: flex;
+    gap: 1rem;
+    justify-content: flex-end;
+  }
+  
+  .active {
+    color: gray; /* subdued color */
+  }
+  
+  .inactive {
+    color: gray; /* primary text color */
+  }

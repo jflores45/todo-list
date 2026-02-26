@@ -21,3 +21,10 @@
     border-radius: 6px;
   }
   
+  .paginationControls {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    align-items: center;
+    margin-top: 20px;
+  }
